@@ -126,7 +126,7 @@ function weekdayMisses(h){const t=epochDay();let of=0,n=0;for(let k=1;k<=4;k++){
 function stopReason(h){const t=epochDay();let d=t-1;while(d>=firstDay(h)&&!showedUp(E(h,d)))d--;for(let k=d+1;k<t;k++)if(E(h,k)?.reason)return E(h,k).reason;return''}
 /** One line that adds what the card doesn't already show, and whether the streak is at risk. full names the reward, for places that don't show it. */
 function nudge(h,full){const t=epochDay(),{cur,before,gap}=streak(h),e=E(h),done=showedUp(e),i=nextGoal(h),g=goals(h)[i],left=g?g.days-cur:0,it=full?g?.reward||`milestone ${i+1}`:'this',verb=g?.reward?'earn':'reach',wk=weekdayMisses(h),f=failed(h),more=k=>k===1?'1 more day':k+' more days';
-  const when=g&&(left===1&&done?`You can ${verb} ${it} tomorrow.`:`Don't miss a day and you'll ${verb} ${it} on ${fmt(t+left-(done?0:1),{weekday:'short',day:'numeric',month:'short'})}.`);
+  const when=g&&(left===1&&done?`You can ${verb} ${it} tomorrow.`:`On track to ${verb} ${it} on ${fmt(t+left-(done?0:1),{weekday:'short',day:'numeric',month:'short'})}.`);
   if(done)return{t:before&&cur>before?`Your longest streak yet. The old best was ${days(before)}.`:before&&before-cur<=3?`${more(before-cur+1)} beats your best of ${before}.`:when||''};
   if(settled(e))return{t:`Skipped: ${e.reason}.${cur&&!gap?' Come back tomorrow to keep your streak.':''}`};
   if(gap===1&&cur)return{risk:true,t:`You missed yesterday. Miss today too and your streak goes back to 0.`};
