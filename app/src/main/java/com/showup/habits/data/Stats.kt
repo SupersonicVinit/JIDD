@@ -14,6 +14,10 @@ fun missedInARow(habit: Habit, entries: Map<Long, Entry>, today: Long): Int {
 fun inComeback(habit: Habit, entries: Map<Long, Entry>, today: Long): Boolean =
     !entries[today].showedUp && missedInARow(habit, entries, today) >= 2
 
+/** Habits that ended yesterday with neither a check nor a reason. */
+fun unexplained(habits: List<Habit>, entries: Map<Long, Map<Long, Entry>>, today: Long): List<Habit> =
+    habits.filter { it.createdDay < today && !entries[it.id]?.get(today - 1).settled }
+
 /** entries grouped by habit, then by day */
 fun List<Entry>.index(): Map<Long, Map<Long, Entry>> =
     groupBy { it.habitId }.mapValues { (_, l) -> l.associateBy { it.day } }

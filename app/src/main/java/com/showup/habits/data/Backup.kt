@@ -9,7 +9,7 @@ fun Backup.toJson(): String = JSONObject().apply {
     put("app", "showup"); put("version", 1)
     put("settings", JSONObject().apply {
         put("pushStart", settings.pushStart); put("alarmAfter", settings.alarmAfter)
-        put("repeatEvery", settings.repeatEvery); put("quietFrom", settings.quietFrom); put("rescueFrom", settings.rescueFrom)
+        put("repeatEvery", settings.repeatEvery); put("quietFrom", settings.quietFrom); put("rescueFrom", settings.rescueFrom); put("stronger", settings.stronger)
     })
     put("habits", JSONArray(habits.map { h ->
         JSONObject().apply {
@@ -43,7 +43,7 @@ fun parseBackup(text: String): Backup {
     require(ids.toSet().size == ids.size && ids.all { it > 0 }) { "Damaged habit list" }
     require(es.all { it.habitId in ids } && es.distinctBy { it.habitId to it.day }.size == es.size) { "Damaged history" }
     val s = o.getJSONObject("settings")
-    return Backup(hs, es, Settings(s.getInt("pushStart"), s.getInt("alarmAfter"), s.getInt("repeatEvery"), s.getInt("quietFrom"), s.getInt("rescueFrom")))
+    return Backup(hs, es, Settings(s.getInt("pushStart"), s.getInt("alarmAfter"), s.getInt("repeatEvery"), s.getInt("quietFrom"), s.getInt("rescueFrom"), s.optBoolean("stronger", true)))
 }
 
 private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }

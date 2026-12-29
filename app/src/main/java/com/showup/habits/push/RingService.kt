@@ -41,7 +41,7 @@ class RingService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0
         ServiceCompat.startForeground(this, Notifs.RING_ID, Notifs.ring(this, null, id), type)
         if (id == 0L) { finish(); return START_NOT_STICKY }
-        if (_ringing.value != null) { _ringing.value = id } else { _ringing.value = id; startNoise() }
+        if (_ringing.value != null) { _ringing.value = id } else { _ringing.value = id; startNoise(intent!!.getIntExtra(LEVEL, 2)) }
         scope.launch {
             val habit = app.db.dao().habit(id)
             // It may have been completed in the moment between planning and ringing.
@@ -58,7 +58,7 @@ class RingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startNoise() {
+    private fun startNoise(level: Int) {
         wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "showup:ring").apply { acquire(RING_MILLIS + 5_000) }
         val alarm = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
@@ -68,7 +68,9 @@ class RingService : Service() {
         for (uri in sounds) {
             val p = MediaPlayer()
             try {
-                p.setAudioAttributes(alarm); p.setDataSource(this, uri); p.isLooping = true; p.prepare(); p.start()
+                p.setAudioAttributes(alarm); p.setDataSource(this, uri); p.isLooping = true; p.prepare()
+                val volume = VOLUME[level]
+                p.setVolume(volume, volume); p.start()
                 player = p
                 break
             } catch (e: Exception) {
@@ -96,13 +98,16 @@ class RingService : Service() {
 
     companion object {
         private const val HABIT = "habit"
+        private const val LEVEL = "level"
+        /** Share of the phone's own alarm volume at each level. */
+        private val VOLUME = floatArrayOf(.5f, .75f, 1f)
         const val TEST_ID = -1L
         const val RING_MILLIS = 120_000L
         private val _ringing = MutableStateFlow<Long?>(null)
         /** Habit currently ringing, or null. */
         val ringing: StateFlow<Long?> = _ringing
 
-        fun intent(c: Context, habitId: Long) = Intent(c, RingService::class.java).putExtra(HABIT, habitId)
+        fun intent(c: Context, habitId: Long, level: Int = 2) = Intent(c, RingService::class.java).putExtra(HABIT, habitId).putExtra(LEVEL, level)
         fun stop(c: Context) {
             c.stopService(Intent(c, RingService::class.java))
             NotificationManagerCompat.from(c).cancel(Notifs.RING_ID)

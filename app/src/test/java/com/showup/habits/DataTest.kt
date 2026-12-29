@@ -61,6 +61,18 @@ class DataTest {
         repo.deleteHabit(h.id); assertTrue(db.dao().entries().isEmpty())
         repo.restore(parseBackup(b.toJson())); assertEquals(b, repo.backup())
     }
+    @Test fun `yesterday needs a reason once, today's answer calms the alarm`() = runBlocking {
+        val h = add(Habit(name = "Walk", createdDay = day - 1)); add(Habit(name = "New", createdDay = day))
+        suspend fun open() = unexplained(db.dao().habits(), db.dao().entries().index(), day).map { it.name }
+        assertEquals(listOf("Walk"), open())
+        repo.prefs.ringsIgnored = 4
+        repo.skip(h, "Forgot", day - 1); assertTrue(open().isEmpty()); assertNull(entry(h)); assertEquals(4, repo.prefs.ringsIgnored)
+        repo.skip(h, "Too tired"); assertEquals(0, repo.prefs.ringsIgnored)
+    }
+    @Test fun `a backup from the first version still opens`() = runBlocking {
+        val old = repo.backup().toJson().replace(Regex(",?\\s*\"stronger\": true"), "")
+        assertFalse(old.contains("stronger")); assertTrue(parseBackup(old).settings.stronger)
+    }
     @Test fun `comeback after two missed days, history kept`() {
         val h = Habit(1, "Walk", createdDay = 100)
         fun m(vararg d: Long) = d.associateWith { Entry(1, it, Status.FULL) }

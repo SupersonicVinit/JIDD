@@ -19,7 +19,7 @@ interface Actions {
     fun complete(h: Habit, status: Status, day: Long? = null)
     fun reopen(h: Habit, day: Long? = null)
     fun setCount(h: Habit, count: Int)
-    fun skip(h: Habit, reason: String)
+    fun skip(h: Habit, reason: String, day: Long? = null)
     fun startTimer(h: Habit)
     fun stopTimer()
     fun delete(h: Habit)

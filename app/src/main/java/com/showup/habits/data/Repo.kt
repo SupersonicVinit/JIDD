@@ -20,7 +20,7 @@ class Repo(val dao: HabitDao, val prefs: Prefs, private val onChange: suspend ()
     }
 
     suspend fun complete(habit: Habit, status: Status = Status.FULL, day: Long = today()) = lock.withLock {
-        if (prefs.timer.value?.habitId == habit.id) bank(stop = true)
+        if (day == today()) answered(habit)
         val old = dao.entry(habit.id, day)?.amount ?: 0
         // Ticking off a count habit means the whole target. Timed habits keep only minutes really spent.
         val amount = if (habit.type == HabitType.COUNT && status == Status.FULL) maxOf(old, habit.target) else old
@@ -29,6 +29,7 @@ class Repo(val dao: HabitDao, val prefs: Prefs, private val onChange: suspend ()
 
     suspend fun setCount(habit: Habit, count: Int) = lock.withLock {
         val day = today()
+        prefs.ringsIgnored = 0
         val old = dao.entry(habit.id, day)
         when {
             count >= habit.target -> dao.save(Entry(habit.id, day, Status.FULL, count))
@@ -39,10 +40,16 @@ class Repo(val dao: HabitDao, val prefs: Prefs, private val onChange: suspend ()
         onChange()
     }
 
-    suspend fun skip(habit: Habit, reason: String) = lock.withLock {
+    suspend fun skip(habit: Habit, reason: String, day: Long = today()) = lock.withLock {
+        if (day == today()) answered(habit)
+        val old = dao.entry(habit.id, day)
+        dao.save(Entry(habit.id, day, Status.SKIPPED, old?.amount ?: 0, reason)); onChange()
+    }
+
+    /** Any answer calms the alarm down again, and ends a running session of this habit. */
+    private suspend fun answered(habit: Habit) {
+        prefs.ringsIgnored = 0
         if (prefs.timer.value?.habitId == habit.id) bank(stop = true)
-        val old = dao.entry(habit.id, today())
-        dao.save(Entry(habit.id, today(), Status.SKIPPED, old?.amount ?: 0, reason)); onChange()
     }
 
     /** Undo: minutes already spent stay as partial progress. */
@@ -57,6 +64,7 @@ class Repo(val dao: HabitDao, val prefs: Prefs, private val onChange: suspend ()
         val running = prefs.timer.value
         if (running?.habitId == habit.id) return@withLock
         if (running != null) bank(stop = true)
+        prefs.ringsIgnored = 0
         prefs.startTimer(habit.id, today(), dao.entry(habit.id, today())?.amount ?: 0)
         onChange()
     }

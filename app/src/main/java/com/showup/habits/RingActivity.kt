@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,6 +33,9 @@ class RingActivity : ComponentActivity() {
     private var habitId by mutableLongStateOf(0)
     private var habit by mutableStateOf<Habit?>(null)
     private var offerTiny by mutableStateOf(false)
+    private var followUp by mutableStateOf(false)
+    /** Unanswered alarms before this one. */
+    private var ignored by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,8 +48,9 @@ class RingActivity : ComponentActivity() {
             ShowUpTheme {
                 val settings by app.prefs.settings.collectAsState()
                 RingScreen(
-                    habit = habit, test = habitId == RingService.TEST_ID, offerTiny = offerTiny, repeatEvery = settings.repeatEvery,
-                    onStart = { h -> act { if (h.type == HabitType.TIMED) { app.repo.startTimer(h); TimerService.start(this) } else Push.hold(this, h.id) } },
+                    habit = habit, test = habitId == RingService.TEST_ID, offerTiny = offerTiny, followUp = followUp,
+                    ignored = ignored, level = settings.level(ignored), repeatEvery = settings.interval(ignored + 1),
+                    onStart = { h -> act { if (h.type == HabitType.TIMED && !followUp) { app.repo.startTimer(h); TimerService.start(this) } else Push.hold(this, h.id) } },
                     onDone = { h -> act { app.repo.complete(h) } },
                     onTiny = { h -> act { app.repo.complete(h, Status.TINY) } },
                     onSkip = { h, reason -> act { app.repo.skip(h, reason) } },
@@ -59,6 +64,8 @@ class RingActivity : ComponentActivity() {
 
     private fun load(intent: Intent) {
         habitId = intent.getLongExtra(HABIT, 0)
+        ignored = if (habitId == RingService.TEST_ID) 0 else (app.prefs.ringsIgnored - 1).coerceAtLeast(0)
+        followUp = Push.isFollowUp(app.prefs, habitId)
         lifecycleScope.launch {
             habit = app.db.dao().habit(habitId)
             val h = habit

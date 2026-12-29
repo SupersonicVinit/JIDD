@@ -81,7 +81,9 @@ class AppFlowTest {
 
     @Test fun `every screen with history`() {
         seed(); see("0 of 4 done"); see("Back after 3 days")
-        shot("3-today")
+        see("What got in the way of Badminton or gym yesterday?"); shot("3-today")
+        rule.onNodeWithText("In a rush").performClick()
+        rule.waitUntil(5000) { runBlocking { dao.entry(4, today.toEpochDay() - 1) }?.reason == "In a rush" }
         rule.onNodeWithContentDescription("Mark Morning walk done").performClick(); see("1 of 4 done")
         rule.onNodeWithText("Log pages").performClick()
         repeat(4) { rule.onNodeWithText("+1").performClick() }
@@ -127,6 +129,16 @@ class AppFlowTest {
             rule.waitUntil(5000) { entry(1)?.status == Status.FULL }
         }
         service.destroy(); assertNull(RingService.ringing.value)
+        assertEquals(0, app.prefs.ringsIgnored)
+        // "I'm starting now" an hour ago: the next alarm asks whether it is done.
+        runBlocking { app.repo.reopen(dao.habit(1)!!) }
+        app.prefs.hold(1, System.currentTimeMillis() - 1000); app.prefs.ringsIgnored = 7
+        ActivityScenario.launch<RingActivity>(RingActivity.intent(app, 1)).use { sc ->
+            see("Did you finish?"); see("I need another hour"); see("You've let 6 alarms go by")
+            sc.onActivity { shot("b-follow-up", it) }
+            rule.onNodeWithText("Yes, it's done").performClick()
+            rule.waitUntil(5000) { entry(1)?.status == Status.FULL }
+        }
         rule.waitUntil(5000) { nm.getNotification(Notifs.REMINDER_ID) == null }
     }
 }

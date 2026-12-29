@@ -56,6 +56,14 @@ data class Settings(
     val quietFrom: Int = 22 * 60 + 30,
     /** From this minute the alarm also offers the tiny version. */
     val rescueFrom: Int = 21 * 60,
-)
+    /** Ignored alarms come more often and sound louder. */
+    val stronger: Boolean = true,
+) {
+    /** 0 to 2, from how many alarms in a row got no answer. */
+    fun level(ignored: Int): Int = if (stronger) (ignored / 3).coerceIn(0, 2) else 0
+
+    /** Minutes until the next alarm after [ignored] unanswered ones. */
+    fun interval(ignored: Int): Int = if (level(ignored) == 0) repeatEvery else minOf(repeatEvery, maxOf(5, repeatEvery / 2))
+}
 
 val SKIP_REASONS = listOf("Too tired", "Work ran over", "In a rush", "Forgot", "Not well", "Didn't feel like it")

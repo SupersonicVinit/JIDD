@@ -4,6 +4,7 @@ An Android app for daily habits. It works offline and needs no account.
 
 - Habits are a check-off, a count (10 pages) or timed (30 minutes).
 - Unfinished habits get a reminder, then a full-screen alarm that returns until the habit is done or skipped with a reason.
+- Ignored alarms get louder and more frequent. The next morning the app asks what got in the way.
 - After two missed days the app offers the tiny version. Past days are never reset.
 
 ## Build

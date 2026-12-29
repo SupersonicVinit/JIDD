@@ -61,6 +61,20 @@ class PushPlannerTest {
     }
     @Test fun `clock moved back does not silence alarms`() =
         assertEquals(walk, planPush(at(19), listOf(walk), emptyMap(), s, lastRing = at(23), lastRungHabit = 1).ring)
+    @Test fun `ignored alarms come sooner, and can be switched off`() {
+        assertEquals(at(18, 55), planPush(at(18, 50), listOf(walk), emptyMap(), s, lastRing = at(18, 40), lastRungHabit = 1, ignored = 2).wakeAt)
+        assertEquals(walk, planPush(at(18, 55), listOf(walk), emptyMap(), s, lastRing = at(18, 50), lastRungHabit = 1, ignored = 3).ring)
+        val calm = s.copy(stronger = false)
+        assertNull(planPush(at(18, 55), listOf(walk), emptyMap(), calm, lastRing = at(18, 50), lastRungHabit = 1, ignored = 3).ring)
+        assertEquals(listOf(0, 0, 1, 2, 2), listOf(0, 2, 3, 6, 40).map(s::level)); assertEquals(0, calm.level(40))
+        assertEquals(5, s.copy(repeatEvery = 5).interval(9)); assertEquals(15, s.copy(repeatEvery = 30).interval(3))
+    }
+    @Test fun `asks about yesterday in the morning, not at midnight`() {
+        val p = planPush(at(0, 1), listOf(walk), emptyMap(), s, askYesterday = true)
+        assertFalse(p.ask); assertEquals(at(8), p.wakeAt); assertFalse(p.wakeRings)
+        assertTrue(planPush(at(8), listOf(walk), emptyMap(), s, askYesterday = true).ask)
+        assertFalse(planPush(at(9), listOf(walk), emptyMap(), s).ask)
+    }
     @Test fun `next wake is always in the future`() {
         for (m in 0 until 1440 step 7) for (last in listOf(null, at(0).plusMinutes(maxOf(0, m - 3L)), at(12))) {
             val now = at(0).plusMinutes(m.toLong())

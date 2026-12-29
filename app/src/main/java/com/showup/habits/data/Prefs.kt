@@ -23,14 +23,14 @@ class Prefs(private val context: Context) {
         Settings(
             p.getInt("pushStart", it.pushStart), p.getInt("alarmAfter", it.alarmAfter),
             p.getInt("repeatEvery", it.repeatEvery), p.getInt("quietFrom", it.quietFrom),
-            p.getInt("rescueFrom", it.rescueFrom),
+            p.getInt("rescueFrom", it.rescueFrom), p.getBoolean("stronger", it.stronger),
         )
     }
 
     fun save(s: Settings) {
         p.edit {
             putInt("pushStart", s.pushStart); putInt("alarmAfter", s.alarmAfter)
-            putInt("repeatEvery", s.repeatEvery); putInt("quietFrom", s.quietFrom); putInt("rescueFrom", s.rescueFrom)
+            putInt("repeatEvery", s.repeatEvery); putInt("quietFrom", s.quietFrom); putInt("rescueFrom", s.rescueFrom); putBoolean("stronger", s.stronger)
         }
         _settings.value = s
     }
@@ -62,6 +62,14 @@ class Prefs(private val context: Context) {
     var lastRing: Long
         get() = p.getLong("lastRing", 0)
         set(v) = p.edit(commit = true) { putLong("lastRing", v) }
+    /** Alarms in a row without an answer. Only meaningful on the day of [lastRing]. */
+    var ringsIgnored: Int
+        get() = p.getInt("ringsIgnored", 0)
+        set(v) = p.edit(commit = true) { putInt("ringsIgnored", v) }
+    /** Day on which the "what got in the way yesterday" notification last went out. */
+    var askedDay: Long
+        get() = p.getLong("askedDay", 0)
+        set(v) = p.edit(commit = true) { putLong("askedDay", v) }
     var lastRungHabit: Long
         get() = p.getLong("lastRungHabit", 0)
         set(v) = p.edit(commit = true) { putLong("lastRungHabit", v) }

@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.showup.habits.MainActivity
 import com.showup.habits.R
 import com.showup.habits.RingActivity
+import com.showup.habits.app
 import com.showup.habits.data.Entry
 import com.showup.habits.data.Habit
 
@@ -22,6 +23,7 @@ object Notifs {
     const val RING_ID = 2
     const val TIMER_ID = 3
     const val DONE_ID = 4
+    const val YESTERDAY_ID = 5
     private const val REMINDER = "reminder"
     private const val RING = "ring"
     private const val TIMER = "timer"
@@ -62,10 +64,17 @@ object Notifs {
             .setCategory(NotificationCompat.CATEGORY_REMINDER).build())
     }
 
+    fun yesterday(c: Context, habits: List<Habit>) = post(c, YESTERDAY_ID, NotificationCompat.Builder(c, REMINDER)
+        .setSmallIcon(R.drawable.ic_stat).setContentTitle("What got in the way yesterday?")
+        .setContentText("You missed " + habits.joinToString(", ") { it.name })
+        .setContentIntent(openApp(c)).setAutoCancel(true).build())
+
+    fun clearYesterday(c: Context) = NotificationManagerCompat.from(c).cancel(YESTERDAY_ID)
+
     fun ring(c: Context, habit: Habit?, habitId: Long): Notification {
         val open = PendingIntent.getActivity(c, 20, RingActivity.intent(c, habitId), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(c, RING)
-            .setSmallIcon(R.drawable.ic_stat).setContentTitle(habit?.let { "Time for: ${it.name}" } ?: "Time for your habit")
+            .setSmallIcon(R.drawable.ic_stat).setContentTitle(habit?.let { if (Push.isFollowUp(c.app.prefs, it.id)) "Did you finish: ${it.name}?" else "Time for: ${it.name}" } ?: "Time for your habit")
             .setContentText("Tap to start, or say why not today")
             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

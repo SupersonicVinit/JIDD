@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 val Amber = Color(0xFFFFC857)
+val RingBackgroundLoud = Color(0xFF6B1414)
 val RingBackground = Color(0xFF0B3B30)
 
 private val Light = lightColorScheme(

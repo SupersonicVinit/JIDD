@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.showup.habits.data.Settings
 
@@ -41,6 +44,13 @@ fun SettingsScreen(settings: Settings, setup: List<SetupItem>, padding: PaddingV
         TimeRow("Reminders begin", settings.pushStart) { edit = Triple("Reminders begin", settings.pushStart) { settings.copy(pushStart = it) } }
         Choice("First alarm after", listOf(0, 15, 30, 60, 120), settings.alarmAfter, { if (it == 0) "At once" else "$it min" }) { onChange(settings.copy(alarmAfter = it)) }
         Choice("Ring again every", listOf(5, 10, 15, 30), settings.repeatEvery, { "$it min" }) { onChange(settings.copy(repeatEvery = it)) }
+        Row(Modifier.fillMaxWidth().toggleable(settings.stronger, role = Role.Switch) { onChange(settings.copy(stronger = it)) }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text("Get stronger when ignored")
+                Text("After 3 unanswered alarms they get louder and come more often", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(settings.stronger, null)
+        }
         TimeRow("Offer the tiny version from", settings.rescueFrom) { edit = Triple("Offer the tiny version from", settings.rescueFrom) { settings.copy(rescueFrom = it) } }
         TimeRow("No alarms after", settings.quietFrom) { edit = Triple("No alarms after", settings.quietFrom) { settings.copy(quietFrom = it) } }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))

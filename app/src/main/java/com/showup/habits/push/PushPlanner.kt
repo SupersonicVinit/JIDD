@@ -15,7 +15,11 @@ data class Plan(
     val wakeAt: LocalDateTime,
     /** True when [wakeAt] is a moment the alarm will ring, so it must be exact even in deep sleep. */
     val wakeRings: Boolean,
+    /** Time to ask what got in the way yesterday. */
+    val ask: Boolean,
 )
+
+const val MORNING = 8 * 60
 
 /**
  * Decides who to push and when. Pure, so every rule can be tested without a phone.
@@ -30,6 +34,10 @@ fun planPush(
     lastRing: LocalDateTime? = null,
     lastRungHabit: Long = 0,
     timerRunning: Boolean = false,
+    /** Alarms in a row without an answer, counting the last one. */
+    ignored: Int = 0,
+    /** Yesterday has a missed habit without a reason, and we have not asked yet. */
+    askYesterday: Boolean = false,
 ): Plan {
     val midnight = now.toLocalDate().atStartOfDay()
     val tomorrow = midnight.plusDays(1)
@@ -46,7 +54,7 @@ fun planPush(
     }
 
     // A last ring in the future means the clock was moved back; ignore it.
-    val nextTurn = lastRing?.takeIf { it <= now }?.plusMinutes(settings.repeatEvery.toLong())
+    val nextTurn = lastRing?.takeIf { it <= now }?.plusMinutes(settings.interval(ignored).toLong())
     val due = slots.filter { it.alarm <= now && now < it.end }.sortedWith(compareBy({ it.alarm }, { it.habit.id }))
     val canRing = !timerRunning && (nextTurn == null || nextTurn <= now)
     val ring = if (canRing && due.isNotEmpty()) {
@@ -58,16 +66,18 @@ fun planPush(
         if (timerRunning) return@buildList
         slots.filter { it.alarm > now && it.alarm < it.end }.forEach { add(maxOf(it.alarm, nextTurn ?: it.alarm)) }
         if (due.isNotEmpty()) {
-            val again = if (ring != null) now.plusMinutes(settings.repeatEvery.toLong()) else nextTurn!!
+            val again = if (ring != null) now.plusMinutes(settings.interval(ignored + 1).toLong()) else nextTurn!!
             if (due.any { again < it.end }) add(again)
         }
     }
     val nextRing = rings.filter { it > now }.minOrNull()
-    val nextOther = (slots.map { it.start }.filter { it > now } + tomorrow.plusSeconds(5)).min()
+    val morning = midnight.plusMinutes(MORNING.toLong())
+    val nextOther = ((slots.map { it.start } + if (askYesterday) listOf(morning) else emptyList()).filter { it > now } + tomorrow.plusSeconds(5)).min()
     return Plan(
         remind = slots.filter { it.start <= now }.map { it.habit },
         ring = ring,
         wakeAt = if (nextRing != null && nextRing <= nextOther) nextRing else nextOther,
         wakeRings = nextRing != null && nextRing <= nextOther,
+        ask = askYesterday && now >= morning,
     )
 }

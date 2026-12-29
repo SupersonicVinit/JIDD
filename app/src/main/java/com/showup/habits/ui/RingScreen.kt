@@ -31,35 +31,38 @@ import com.showup.habits.data.HabitType
 
 @Composable
 fun RingScreen(
-    habit: Habit?, test: Boolean, offerTiny: Boolean, repeatEvery: Int,
+    habit: Habit?, test: Boolean, offerTiny: Boolean, followUp: Boolean, ignored: Int, level: Int, repeatEvery: Int,
     onStart: (Habit) -> Unit, onDone: (Habit) -> Unit, onTiny: (Habit) -> Unit, onSkip: (Habit, String) -> Unit, onLater: () -> Unit,
 ) {
     var skipping by remember { mutableStateOf(false) }
     val big = Modifier.fillMaxWidth().height(64.dp)
     val outline = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
     Column(
-        Modifier.fillMaxSize().background(RingBackground).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().background(if (level == 2) RingBackgroundLoud else RingBackground).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Spacer(Modifier.height(72.dp))
-        Text(if (test) "Test alarm" else "Time for", color = Amber, style = MaterialTheme.typography.titleMedium)
+        Text(if (test) "Test alarm" else if (followUp) "Did you finish?" else "Time for", color = Amber, style = MaterialTheme.typography.titleMedium)
         Text(
             if (test) "Your alarm works" else habit?.name.orEmpty(), color = Color.White,
             style = MaterialTheme.typography.displayMedium,
         )
         if (habit != null) Text(
-            if (habit.type == HabitType.CHECK) "Just start. Showing up is what counts." else "Goal: ${habit.goal()}. Starting is what counts.",
+            if (level > 0) "You've let $ignored alarms go by. Even a little counts."
+            else if (followUp) "You said you were starting. Check it off if it's done."
+            else if (habit.type == HabitType.CHECK) "Just start. Showing up is what counts." else "Goal: ${habit.goal()}. Starting is what counts.",
             color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(Modifier.height(48.dp))
         val amber = ButtonDefaults.buttonColors(Amber, Color(0xFF2B1F00))
         if (test) Button(onLater, big, colors = amber) { Text("Stop the test", style = MaterialTheme.typography.titleMedium) }
         if (habit != null) {
-            Button({ onStart(habit) }, big, colors = amber) {
-                Text(if (habit.type == HabitType.TIMED) "Start the timer" else "I'm starting now", style = MaterialTheme.typography.titleMedium)
+            Button({ if (followUp) onDone(habit) else onStart(habit) }, big, colors = amber) {
+                Text(if (followUp) "Yes, it's done" else if (habit.type == HabitType.TIMED) "Start the timer" else "I'm starting now", style = MaterialTheme.typography.titleMedium)
             }
             if (offerTiny) OutlinedButton({ onTiny(habit) }, big, colors = outline) { Text("I did the tiny version: ${habit.tiny}") }
-            OutlinedButton({ onDone(habit) }, big, colors = outline) { Text("Already done") }
+            if (followUp) OutlinedButton({ onStart(habit) }, big, colors = outline) { Text("I need another hour") }
+            else OutlinedButton({ onDone(habit) }, big, colors = outline) { Text("Already done") }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 val quiet = ButtonDefaults.textButtonColors(contentColor = Color.White)
                 TextButton(onLater, colors = quiet) { Text("Ring again in $repeatEvery min") }

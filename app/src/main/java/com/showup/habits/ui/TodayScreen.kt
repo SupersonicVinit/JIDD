@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +25,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,11 +44,13 @@ import com.showup.habits.R
 import com.showup.habits.data.Entry
 import com.showup.habits.data.Habit
 import com.showup.habits.data.HabitType
+import com.showup.habits.data.SKIP_REASONS
 import com.showup.habits.data.Status
 import com.showup.habits.data.inComeback
 import com.showup.habits.data.missedInARow
 import com.showup.habits.data.settled
 import com.showup.habits.data.showedUp
+import com.showup.habits.data.unexplained
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -82,6 +87,8 @@ fun TodayScreen(s: UiState, a: Actions, padding: PaddingValues, onAdd: () -> Uni
                 }
             }
         }
+        val missed = unexplained(s.habits, s.entries, s.today).firstOrNull()
+        if (missed != null) item(key = "yesterday") { YesterdayCard(missed, s.today - 1, a) }
         items(s.habits, key = { it.id }) { h ->
             HabitCard(h, s, a, { onOpen(h.id) }, { skipping = h }, { counting = h })
         }
@@ -89,6 +96,20 @@ fun TodayScreen(s: UiState, a: Actions, padding: PaddingValues, onAdd: () -> Uni
     skipping?.let { h -> SkipDialog(h, { skipping = null }) { a.skip(h, it); skipping = null } }
     counting?.let { h -> CountDialog(h, s.entry(h.id, s.today)?.amount ?: 0, { counting = null }) { a.setCount(h, it); counting = null } }
 }
+
+/** One missed habit at a time, so a bad day is a few taps and not a form. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun YesterdayCard(h: Habit, day: Long, a: Actions) =
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text("What got in the way of ${h.name} yesterday?", style = MaterialTheme.typography.titleMedium)
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SKIP_REASONS.forEach { r -> SuggestionChip({ a.skip(h, r, day) }, { Text(r) }) }
+                SuggestionChip({ a.complete(h, Status.FULL, day) }, { Text("I did it") })
+            }
+        }
+    }
 
 @Composable
 private fun Empty(onAdd: () -> Unit) = Column(Modifier.padding(top = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

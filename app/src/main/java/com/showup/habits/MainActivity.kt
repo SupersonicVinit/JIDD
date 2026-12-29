@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity(), Actions {
     override fun complete(h: Habit, status: Status, day: Long?) = run { app.repo.complete(h, status, day ?: app.repo.today()) }
     override fun reopen(h: Habit, day: Long?) = run { app.repo.reopen(h, day ?: app.repo.today()) }
     override fun setCount(h: Habit, count: Int) = run { app.repo.setCount(h, count) }
-    override fun skip(h: Habit, reason: String) = run { app.repo.skip(h, reason) }
+    override fun skip(h: Habit, reason: String, day: Long?) = run { app.repo.skip(h, reason, day ?: app.repo.today()) }
     override fun startTimer(h: Habit) { lifecycleScope.launch { app.repo.startTimer(h); TimerService.start(this@MainActivity) } }
     override fun stopTimer() = run { app.repo.stopTimer() }
     override fun delete(h: Habit) = run { app.repo.deleteHabit(h.id) }
