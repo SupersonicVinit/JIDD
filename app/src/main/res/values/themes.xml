@@ -1,0 +1,5 @@
+<resources>
+    <color name="window">#F6F7F4</color>
+    <color name="brand">#0F5C4A</color>
+    <style name="Theme.ShowUp" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/window</item></style>
+</resources>
